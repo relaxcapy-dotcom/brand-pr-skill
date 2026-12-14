@@ -13,24 +13,68 @@ ROUTES = {
 }
 
 
+PUBLIC_FIELDS = {
+    'confirmed': ('已确认的情况', '请业务或客服确认具体发生了什么、影响了谁。'),
+    'action': ('正在采取的行动', '请处理人确认已经开始的动作和用户求助渠道。'),
+    'update': ('下次更新安排', '请负责人确认何时、在哪里同步进展。'),
+}
+
+
+def crisis_brief(background, statements):
+    lines = ['内部核实清单', background, '']
+    for key, (label, question) in PUBLIC_FIELDS.items():
+        lines.append(f'{label}｜{statements[key] or question}')
+    lines.extend(['', '回应渠道怎么选？',
+                  '只有当事人求助时，先直接联系解决。多人公开追问同一问题时，在原帖集中说明进展。',
+                  '若影响涉及更多用户，再评估是否同步到官方渠道。', ''])
+    if statements['confirmed'] and statements['action']:
+        lines.extend(['公众回应草稿（待审核）',
+                      ''.join(sentence for sentence in statements.values() if sentence)])
+    else:
+        lines.append('请先补充可公开的已确认情况和处理行动，再生成回应草稿。')
+    return '\n'.join(lines)
+
+
 def consult(data):
     task = data['task']
     guide, fields = ROUTES[task]
     facts = data['facts'].strip()
     if not facts or len(facts) > 4000:
         raise ValueError()
+    if task == '危机初判':
+        statements = {}
+        for key in PUBLIC_FIELDS:
+            value = data.get(key, '')
+            if not isinstance(value, str) or len(value) > 500:
+                raise ValueError()
+            statements[key] = value.strip()
+        brief = crisis_brief(facts, statements)
+        if data.get('ai') is not True:
+            return brief
+        facts = json.dumps({'内部背景与问题': facts, '可公开信息': {
+            PUBLIC_FIELDS[key][0]: value for key, value in statements.items()
+        }}, ensure_ascii=False)
     if data.get('ai') is True:
         model = os.environ.get('PR_LOCAL_MODEL')
         if not model:
             raise ValueError('请先配置本机模型。')
         method = (ROOT.parent / guide).read_text(encoding='utf-8')
+        if task == '危机初判':
+            method += ('\n本次只做内部研判。先判断当前适合私下处理、原帖回复还是官方公告并解释原因。'
+                       '给出三项优先核实的问题、建议责任人和媒体可能追问。'
+                       '公众回应由应用单独整理，省略声明和对外文案。')
         payload = {'model': model, 'stream': False, 'messages': [
             {'role': 'system', 'content': '用中文提供可执行的品牌公关建议。按所给方法论组织回答。区分用户陈述、建议和待核实信息，勿虚构报道。\n' + method},
             {'role': 'user', 'content': task + '\n' + facts}]}
         req = Request('http://127.0.0.1:11434/api/chat', json.dumps(payload).encode(),
                       {'Content-Type': 'application/json'})
         with urlopen(req, timeout=120) as response:
-            return json.load(response)['message']['content']
+            answer = json.load(response)['message']['content']
+            if not isinstance(answer, str) or not answer.strip():
+                raise OSError('Empty model response')
+            if task == '危机初判':
+                return brief + '\n\nAI 内部研判（供讨论）\n' + answer
+            return answer
     return '\n'.join([task + '｜工作底稿', '', '你提供的背景', facts, '',
                        *[f'{label}：待填写' for label in fields], '',
                        '对外使用前：补齐出处、数据口径与审核人。'])

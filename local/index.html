@@ -1,15 +1,131 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>品牌公关工作台</title>
-<style>*{box-sizing:border-box}body{background:#f6f4ef;color:#272823;font:16px/1.7 system-ui;margin:0}main{max-width:800px;margin:auto;padding:40px 20px}h1{font:600 2.3rem serif}label,select,textarea{display:block}label{margin:18px 0 6px;font-weight:600}textarea,select{width:100%;padding:12px;border:1px solid #a9aaa2;border-radius:6px;background:white;font:inherit}button{padding:10px 18px;background:#344c40;color:white;border:0;border-radius:5px;font:inherit;cursor:pointer}button:disabled{opacity:.5}</style>
-<main><h1>品牌公关工作台</h1><p>先写下已经确认的事实，再选择要解决的问题。本页内容只在当前会话中使用，刷新前请复制保存。</p>
-<form><label for="task">这次要做什么？</label><select id="task"><option>传播方案</option><option>媒体选题</option><option>危机初判</option></select><label for="facts">业务背景与已知事实</label><textarea id="facts" rows="5" required maxlength="4000" placeholder="例如：一家米厂刚上线批次查询。消费者可以查到哪几项信息？我们手里有哪些凭证？"></textarea><label><input type="checkbox" id="ai"> 使用已配置的本机 Ollama 模型生成建议</label><button>生成工作底稿</button></form><p id="status" role="status"></p><section hidden><label for="out">可编辑底稿</label><textarea id="out" rows="14"></textarea></section></main>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>品牌公关工作台</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f7f6f1; color: #202b24; font: 16px/1.65 system-ui }
+    main { max-width: 790px; margin: auto; padding: 32px 20px }
+    h1 { font: 600 2rem serif; margin: 0 0 18px }
+    label { display: block; margin: 14px 0 5px; font-weight: 600 }
+    textarea, select { display: block; width: 100%; padding: 10px; border: 1px solid #a9aaa2;
+      border-radius: 6px; background: white; font: inherit; color: inherit }
+    fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+    button { padding: 10px 18px; background: #344c40; color: white; border: 0;
+      border-radius: 5px; font: inherit; cursor: pointer }
+    #example { background: transparent; padding: 6px 0; color: #28583c; text-decoration: underline }
+    button:disabled { opacity: .5 }
+    p, small { color: #505c54; font-size: .92rem }
+    #public { background: #e6ede6; padding: 16px; margin: 18px 0; border-radius: 8px }
+    #public p { margin: 0 }
+    #generate { margin-top: 10px }
+  </style>
+</head>
+<body>
+<main>
+  <h1>品牌公关工作台</h1>
+  <form>
+    <fieldset>
+      <label for="task">这次要解决什么问题？</label>
+      <select id="task" name="task">
+        <option value="危机初判">危机初判 · 遇到舆情，如何面向公众回应？</option>
+        <option>传播方案</option>
+        <option>媒体选题</option>
+      </select>
+      <button type="button" id="example">试填示例 · 用户反映重复扣款</button>
+      <label for="facts" id="background">内部背景与问题</label>
+      <textarea id="facts" name="facts" rows="4" required maxlength="4000"></textarea>
+      <div id="public">
+        <strong>哪些话已获确认，可以对公众说？</strong>
+        <p>用完整句子填写，未确认的留空。前两项填好后，工作台会按原文拼成回应草稿。</p>
+        <label for="confirmed">已确认的情况</label>
+        <textarea id="confirmed" name="confirmed" rows="2" maxlength="500" placeholder="只有用户反馈时，可以写明收到了什么反馈。"></textarea>
+        <label for="action">正在采取的行动</label>
+        <textarea id="action" name="action" rows="2" maxlength="500" placeholder="谁在处理？用户需要做什么？"></textarea>
+        <label for="update">下次更新安排（可选）</label>
+        <textarea id="update" name="update" rows="2" maxlength="500" placeholder="何时、在哪里告知进展？"></textarea>
+      </div>
+      <label><input type="checkbox" id="ai"> 使用已配置的本机 Ollama 模型补充分析</label>
+      <button id="generate">生成工作底稿</button>
+    </fieldset>
+  </form>
+  <p id="status" role="status"></p>
+  <section hidden>
+    <label for="out">可编辑底稿</label>
+    <small>底稿含内部信息，请单独复核公众回应。刷新或关闭页面前请复制保存。</small>
+    <textarea id="out" rows="18"></textarea>
+  </section>
+</main>
 <script>
-const form=document.querySelector('form'),btn=form.querySelector('button'),statusLine=document.querySelector('#status');
-form.onsubmit=async event=>{
- event.preventDefault();btn.disabled=true;statusLine.textContent='正在生成…';
- try{
-  const response=await fetch('/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:document.querySelector('#task').value,facts:document.querySelector('#facts').value,ai:document.querySelector('#ai').checked})});
-  const answer=await response.text();if(!response.ok)throw Error(answer);
-  document.querySelector('#out').value=answer;document.querySelector('section').hidden=false;statusLine.textContent='底稿已生成，可在下方补充和修改。';
- }catch(error){statusLine.textContent=error.message}finally{btn.disabled=false}
-};
-</script></html>
+  const form = document.querySelector('form')
+  const fields = form.querySelector('fieldset')
+  const task = document.querySelector('#task')
+  const example = document.querySelector('#example')
+  const statusLine = document.querySelector('#status')
+  const output = document.querySelector('#out')
+  const drafts = new Map()
+  let activeTask = task.value
+
+  function switchTask() {
+    drafts.set(activeTask, { facts: form.elements.facts.value, result: output.value })
+    activeTask = task.value
+    const saved = drafts.get(activeTask)
+    form.elements.facts.value = saved?.facts || ''
+    output.value = saved?.result || ''
+    document.querySelector('section').hidden = !output.value
+    statusLine.textContent = ''
+    const crisis = activeTask === '危机初判'
+    example.hidden = document.querySelector('#public').hidden = !crisis
+    document.querySelector('#background').textContent = crisis ? '内部背景与问题' : '业务背景与已知事实'
+    form.elements.facts.placeholder = crisis
+      ? '目前遇到什么舆情？谁提出了质疑？还有哪些情况待查？'
+      : '项目进展如何？谁会受到影响？有哪些证据？'
+  }
+  task.addEventListener('change', switchTask)
+  switchTask()
+
+  example.onclick = () => {
+    const sample = {
+      facts: '目前遇到重复扣款舆情，请问如何面向公众回应？有用户发帖，评论区多人追问。尚未确认是否重复入账、涉及多少订单。',
+      confirmed: '我们收到了用户关于同一笔订单出现两条扣款记录的反馈。',
+      action: '客服正在与支付渠道逐笔核对。遇到类似情况的用户，可通过订单页联系在线客服，请勿在评论区公开支付截图。',
+      update: '今天18点前，我们会在本帖更新核查进展。'
+    }
+    if (Object.keys(sample).some(key => form.elements[key].value) &&
+        !confirm('用虚构示例替换当前输入？')) return
+    for (const [key, value] of Object.entries(sample)) form.elements[key].value = value
+    statusLine.textContent = '已填入虚构案例。点击生成工作底稿查看结果。'
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault()
+    if (output.value && !confirm('重新生成会替换当前底稿，是否继续？')) return
+    const data = { task: task.value, facts: form.elements.facts.value, ai: form.elements.ai.checked }
+    if (task.value === '危机初判') {
+      for (const key of ['confirmed', 'action', 'update']) data[key] = form.elements[key].value
+    }
+    fields.disabled = true
+    output.readOnly = true
+    statusLine.textContent = '正在生成…'
+    try {
+      const response = await fetch('/consult', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+      })
+      const answer = await response.text()
+      if (!response.ok) throw Error(answer)
+      output.value = answer
+      document.querySelector('section').hidden = false
+      statusLine.textContent = '已生成底稿，可在下方修改。'
+      output.focus()
+    } catch (error) {
+      statusLine.textContent = error.message
+    } finally {
+      fields.disabled = false
+      output.readOnly = false
+    }
+  }
+</script>
+</body>
+</html>
