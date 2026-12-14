@@ -54,3 +54,9 @@ Future:
 - Automated reputation dashboard
 - AI search visibility monitoring
 - Executive communication assistant
+
+## 2026-12-14 implementation status
+
+- Available: authenticated PR chat, tenant-scoped read-only search, on-demand PR radar, evidence triage and methodology routing.
+- Not available: recurring collection, cross-run change detection, delivery receipts, full-text verification, RSS/hot-list ingestion.
+- Production gate: configured external services, real multi-user RLS/OAuth verification, deployment-level abuse protection and budget limits. Local build/tests alone do not certify production readiness.

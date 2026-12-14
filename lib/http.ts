@@ -46,7 +46,24 @@ export async function readJson(request: Request, maxBytes = 16_384): Promise<unk
   }
   const length = Number(request.headers.get('content-length'))
   if (Number.isFinite(length) && length > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE', '请求内容过长。')
-  const raw = await request.text()
+  const reader = request.body?.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        total += value.byteLength
+        if (total > maxBytes) {
+          await reader.cancel()
+          throw new HttpError(413, 'BODY_TOO_LARGE', '请求内容过长。')
+        }
+        chunks.push(value)
+      }
+    } finally { reader.releaseLock() }
+  }
+  const raw = Buffer.concat(chunks).toString('utf8')
   if (Buffer.byteLength(raw, 'utf8') > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE', '请求内容过长。')
   try {
     return JSON.parse(raw)

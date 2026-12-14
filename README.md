@@ -229,3 +229,9 @@ Credibility before attention.
 ## License
 
 MIT
+
+## 公关情报雷达
+
+登录后可从咨询首页发起一次品牌/议题雷达。团队连接 Tavily 后，顾问可调用 `pr_radar`，输出去重链接、日期限制、风险核查优先级与公关跟进建议。缺少连接时会说明限制。
+
+本版是按需咨询与情报研判 MVP；没有后台持续监测、自动推送、热榜/RSS 采集或自动发稿。对外生产使用前仍须完成 [部署验收](docs/DEPLOYMENT.md) 与数据库隔离测试。参考机制、实现映射和使用步骤见 [TrendRadar 研究](docs/TRENDRADAR.md)。

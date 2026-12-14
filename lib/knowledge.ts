@@ -8,6 +8,7 @@ type Topic = {
 
 // Literal paths let Next.js trace only the methodology files needed at runtime.
 const fileReaders = {
+  'references/pr-radar.md': () => readFile(path.join(process.cwd(), 'references/pr-radar.md'), 'utf8'),
   'SKILL.md': () => readFile(path.join(process.cwd(), 'SKILL.md'), 'utf8'),
   'router/intent-router.md': () => readFile(path.join(process.cwd(), 'router/intent-router.md'), 'utf8'),
   'references/pr-judgement.md': () => readFile(path.join(process.cwd(), 'references/pr-judgement.md'), 'utf8'),
@@ -34,6 +35,7 @@ const coreFiles: KnowledgeFile[] = ['SKILL.md', 'router/intent-router.md', 'refe
 
 // Only repository-owned, allowlisted files are ever loaded into the model context.
 const topics: Topic[] = [
+  { pattern: /雷达|监测|热点|报道|radar|monitor/i, files: ['references/pr-radar.md'] },
   {
     pattern: /危机|舆情|公关事件|投诉|道歉|crisis|reputation/i,
     files: ['commands/crisis-response.md', 'workflows/crisis-management.md', 'references/reputation-monitoring.md']

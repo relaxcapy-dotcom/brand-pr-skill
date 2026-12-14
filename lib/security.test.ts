@@ -26,6 +26,20 @@ describe('API request boundaries', () => {
     }), 100)).rejects.toMatchObject({ status: 413 })
   })
 
+  it('stops a streamed body without trusting Content-Length', async () => {
+    let cancelled = false
+    const body = new ReadableStream({
+      pull(controller) { controller.enqueue(new Uint8Array(80)) },
+      cancel() { cancelled = true }
+    })
+    const request = new Request('https://brand.example.com/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+      duplex: 'half'
+    } as RequestInit)
+    await expect(readJson(request, 100)).rejects.toMatchObject({ status: 413 })
+    expect(cancelled).toBe(true)
+  })
+
   it('uses only a configured HTTPS or local development origin', () => {
     vi.stubEnv('APP_URL', 'http://brand.example.com')
     expect(() => configuredAppOrigin()).toThrow(HttpError)

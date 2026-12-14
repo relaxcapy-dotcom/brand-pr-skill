@@ -1,3 +1,4 @@
+import { buildIntelligence } from '@/lib/intelligence'
 import { HttpError } from '@/lib/http'
 import { authorizedNotionFetch, authorizedNotionReadBlocks } from '@/lib/connectors/notion'
 import { getConnectorStatuses, getCredential } from '@/lib/connectors/store'
@@ -28,6 +29,7 @@ export async function getConnectorTools(tenantId: string): Promise<FunctionTool[
   const connected = new Set(statuses.filter(status => status.connected).map(status => status.provider))
   const tools: FunctionTool[] = []
   if (connected.has('tavily')) {
+    tools.push({ type: 'function', name: 'pr_radar', description: 'Run an on-demand PR news radar for a brand or topic. Returns URL-deduplicated search evidence, date caveats and risk triage. Does not monitor in the background or verify original articles.', strict: true, parameters: QUERY_PARAMETERS })
     tools.push({
       type: 'function',
       name: 'tavily_search',
@@ -178,6 +180,10 @@ async function notionPageExcerpt(tenantId: string, pageId: string): Promise<stri
 export async function executeConnectorTool(tenantId: string, name: string, args: unknown): Promise<unknown> {
   const query = parseQuery(args)
   switch (name) {
+    case 'pr_radar': {
+      const data = await tavilySearch(tenantId, query)
+      return buildIntelligence(data.results)
+    }
     case 'tavily_search': return tavilySearch(tenantId, query)
     case 'notion_search': return notionSearch(tenantId, query)
     default: throw new HttpError(400, 'TOOL_NOT_ALLOWED', '不支持此工具。')

@@ -8,6 +8,7 @@ type Conversation = { id: string; title: string; updated_at: string }
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
 
 const suggestions = [
+  { eyebrow: '公关情报雷达', text: '请对我指定的品牌运行一次报道雷达：先问我品牌与主题，再检索、合并重复链接，区分已知事实与待核验项，给出传播价值和跟进建议。' },
   { eyebrow: '传播策略', text: '我们准备发布新产品，怎样找到有新闻价值的传播角度？' },
   { eyebrow: '危机应对', text: '品牌受到负面质疑，前 24 小时应该先做什么？' },
   { eyebrow: '媒体沟通', text: '请帮我评估这条消息是否值得向媒体提案。' },

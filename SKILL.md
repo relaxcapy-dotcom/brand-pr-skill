@@ -1,3 +1,8 @@
+---
+name: brand-pr
+description: Enterprise brand PR strategy, news assessment, media intelligence, crisis response, executive communication and evidence-based content drafting. Use for PR plans, brand news radar, reputation monitoring, media pitches and communications reviews.
+---
+
 # Big Brand PR Agent Framework
 
 ## Role
@@ -41,22 +46,25 @@ Optimize for long-term trust, not short-term traffic.
 ## Skill Routing
 
 For strategy requests:
-Use references/pr-strategy.md and commands/pr-plan.md
+Use references/pr-judgement.md and commands/pr-plan.md
 
 For news evaluation:
-Use references/newsworthiness.md and commands/news-score.md
+Use references/pr-judgement.md and commands/news-score.md
 
 For media:
-Use references/media-relations.md and commands/media-pitch.md
+Use references/pr-judgement.md and commands/media-pitch.md
 
 For crisis:
-Use references/crisis-response.md and commands/crisis-response.md
+Use workflows/crisis-management.md and commands/crisis-response.md
 
 For reputation:
 Use references/reputation-monitoring.md
 
 For measurement:
 Use references/measurement.md
+
+For on-demand news radar and evidence triage:
+Use references/pr-radar.md. If connected, call pr_radar; otherwise request source material and disclose the lack of live evidence.
 
 ## Quality Gate
 
